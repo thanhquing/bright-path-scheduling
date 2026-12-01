@@ -1,0 +1,24 @@
+{
+  "project": "<project name>",
+  "rules": "Scope is fixed after shaping. Agents may only change `passes` and `notes`; any other change needs the lead's OK and a PROGRESS.md entry. A feature passes only after its steps were executed against the running app and its tests are green.",
+  "features": [
+    {
+      "id": "F-00",
+      "slice": 0,
+      "priority": 1,
+      "category": "functional",
+      "title": "Walking skeleton: <thinnest end-to-end core flow>",
+      "userStory": "As a <user>, I want <capability>, so that <value>.",
+      "requirements": ["R1"],
+      "acceptance": ["Given <context>, when <action>, then <observable result>."],
+      "steps": [
+        "Open http://localhost:8080",
+        "<user action>",
+        "Verify <what the user sees>"
+      ],
+      "e2e": "e2e/tests/<feature>.spec.ts",
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
