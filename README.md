@@ -36,6 +36,9 @@ Rows that broke a centre rule (6):
   L027      FLAGGED Ngoc Anh already has 6 lessons on 2026-03-06 (limit 6)
   L032      EXEMPT  The centre is closed on Mondays
   L034      EXEMPT  Ngoc Anh is already teaching 09:00–10:00 in R1 [clashes with L033]
+Cancellations (2) — slot freed; billing not modelled:
+  L005      cancelled 5h45 before start · free (≥ 4 h before) · after cut-off · "family cancelled"
+  L017      cancelled 1h20 before start · inside 4 h (late) · after cut-off · "tutor sick"
 ```
 
 34 rows → 33 lessons because L009 + L010 (the exam pair) become one lesson with two students.

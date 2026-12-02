@@ -119,6 +119,7 @@ async function seed() {
 
   const placed: (ExistingLesson & { sourceRef: string })[] = [];
   const audit: string[] = [];
+  const cancellations: string[] = [];
 
   for (const group of ordered) {
     const first = group[0] as ExportRow;
@@ -206,6 +207,17 @@ async function seed() {
           changedAt: cancelledAt,
         },
       });
+      // Late-cancellation reading (4 h rule). Who cancelled is only in the note, so it is reported, not billed.
+      const local = toLocal(cancelledAt);
+      const minutesBefore =
+        (toWallClock(slot).getTime() -
+          toWallClock({ date: local.date, startMin: local.minute }).getTime()) /
+        60_000;
+      const window = minutesBefore >= 4 * 60 ? "free (≥ 4 h before)" : "inside 4 h (late)";
+      const cutoff = isAfterCutoff(slot.date, local) ? "after cut-off" : "before cut-off";
+      cancellations.push(
+        `  ${sourceRef.padEnd(9)} cancelled ${Math.floor(minutesBefore / 60)}h${String(Math.round(minutesBefore % 60)).padStart(2, "0")} before start · ${window} · ${cutoff} · "${first.note}"`,
+      );
     } else {
       placed.push({
         id: lesson.id,
@@ -229,4 +241,7 @@ async function seed() {
     `Seeded ${tutors.size} tutors, ${rooms.size} rooms, ${students.size} students, ${ordered.length} lessons from ${rows.length} export rows`,
   );
   console.log(`Rows that broke a centre rule (${audit.length}):\n${audit.join("\n") || "  none"}`);
+  console.log(
+    `Cancellations (${cancellations.length}) — slot freed; billing not modelled:\n${cancellations.join("\n") || "  none"}`,
+  );
 }
