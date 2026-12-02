@@ -96,7 +96,10 @@ scheduling rules cannot be saved, and the reason is shown in plain words.
 | Q3 | Post-cut-off change: is "visible in the tutor's schedule" enough, or must the tutor be notified? | no | visible + recorded, no notification |
 | Q4 | Rule-breaking rows in the export: keep and flag, rather than drop or fix? | no | A6 |
 
-(Not sent: the lead decided to proceed on the defaults and record them in DECISIONS.md.)
+(Sent at kickoff. The assessor replied that the answers are in the instructions, so every default
+above is read from the brief itself: Q1 "a room holds one lesson at a time" + Mai's deliberate pairs;
+Q2 "the owner wants it enforced"; Q3 "visible as changes rather than quietly overwriting";
+Q4 "they are what the centre actually ran". No further questions sent.)
 
 ## Risks & traps
 
