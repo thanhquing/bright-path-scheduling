@@ -96,7 +96,7 @@ scheduling rules cannot be saved, and the reason is shown in plain words.
 | Q3 | Post-cut-off change: is "visible in the tutor's schedule" enough, or must the tutor be notified? | no | visible + recorded, no notification |
 | Q4 | Rule-breaking rows in the export: keep and flag, rather than drop or fix? | no | A6 |
 
-(Sent to the assessor by the lead via Zalo at kickoff.)
+(Not sent: the lead decided to proceed on the defaults and record them in DECISIONS.md.)
 
 ## Risks & traps
 

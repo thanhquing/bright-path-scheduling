@@ -43,7 +43,8 @@
 6. **What are "mid-morning" and "mid-evening" exactly?** *The answer* changes two constants. I read
    them from the export: 09:00–21:30.
 
-I sent questions 1–4 to the assessor at kickoff and carried on with the assumptions below.
+I did not wait for answers: each question has a default below, written so a different answer changes
+one constant or one table, not the design.
 
 ### Where the brief argues with itself, and the reading I chose
 
