@@ -120,7 +120,7 @@ lessons          id, tutor_id, room_id, starts_at (local), duration_min (60|90),
                  slot (GENERATED tsrange), blocks_slot (GENERATED: status<>'cancelled' AND NOT exempt),
                  revision, source_ref (L001 / L009+L010), note, import_issue, exempt_from_rules
 lesson_students  (lesson_id, seat 1|2) → student_id, + a copy of slot/blocks_slot kept in sync by FK
-lesson_changes   append-only: kind (booked|moved|cancelled), before, after (JSON), after_cutoff, reason, changed_at
+lesson_changes   append-only (by code path; no DB trigger yet): kind (booked|moved|cancelled), before, after (JSON), after_cutoff, reason, changed_at
 ```
 
 **A booking cancelled or moved after the tutor was told.** The `lessons` row is always the current
@@ -187,6 +187,10 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
   any rule constraint goes missing, but it is still a trap.
 - "Possible duplicate entry" (same student, same tutor, same day) is a crude heuristic. It flags
   L025, which is probably legitimate.
+- `lesson_changes` is append-only because no code path updates or deletes it. The database does not
+  forbid it yet; a trigger rejecting UPDATE/DELETE would make that a guarantee.
+- A move to the exact same place returns 200 with the unchanged lesson. The UI then says "Moved",
+  although nothing changed. An invalid `?date=` shows a generic error instead of falling back to today.
 - Time handling assumes one zone with no daylight saving. That is true for Vietnam, but hard-coded.
 - The UI is functional, not designed. It has not been tested with Mai.
 
@@ -198,7 +202,7 @@ on a throwaway Postgres first, and reviewed every file. The tests caught two rea
 snapshot of a move was taken after the write (unit test), and the daily limit refused every same-day
 move on a day that was already over the limit (e2e test).
 
-**A suggestion I threw away:** _(to be confirmed by the lead)_ store each export row as its own
+**A suggestion I threw away:** store each export row as its own
 lesson and let two lessons share a room when both carry an `exam_pair` flag. It makes the seed
 trivial and matches the spreadsheet one-to-one. I rejected it because it turns "a room holds one
 lesson at a time" into "one lesson, unless a flag says otherwise", and the flag is exactly the kind

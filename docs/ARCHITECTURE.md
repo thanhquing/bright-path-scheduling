@@ -94,7 +94,7 @@ erDiagram
 | lesson | `exempt_from_rules` only with an `import_issue` (CHECK) — new bookings can never be exempt | DB |
 | lesson | a tutor has at most 6 non-cancelled lessons per local day (exam pair counts once) | code, in a transaction holding `SELECT … FOR UPDATE` on the tutor row |
 | lesson | no booking or move into the past (relative to the pinned clock) | code |
-| lesson_change | append-only; written in the same transaction as the lesson change; `after_cutoff` = now ≥ 16:00 the day before the old or new date | code |
+| lesson_change | append-only by code path (no DB trigger yet); written in the same transaction as the lesson change; `after_cutoff` = now ≥ 16:00 the day before the old or new date | code |
 | status | cancelled frees the slot (`blocks_slot` false); no_show keeps it | DB (generated column) |
 
 ## 5. API contract
@@ -172,3 +172,6 @@ an internal tool for ~3 users does not need more.
 | Lesson status is per lesson, not per student | one family of an exam pair cannot cancel alone | per-seat status |
 | Rows flagged `exempt_from_rules` do not block slots in the DB (code still reports them) | a new booking could overlap a flagged legacy row if code were bypassed | resolve flagged rows with the owner, then clear the exemption |
 | No auth | anyone on the network can book | SSO / session cookie |
+| `lesson_changes` append-only only by convention | a future code path could edit history | trigger rejecting UPDATE/DELETE |
+| No-op move answers 200 and the UI says "Moved" | misleading notice | return a distinct "nothing changed" result |
+| Invalid `?date=` in the web shows a generic error | confusing, retry cannot help | validate the param client-side, fall back to today |
