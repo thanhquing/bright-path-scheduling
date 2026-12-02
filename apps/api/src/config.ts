@@ -20,6 +20,13 @@ const envSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
+  /**
+   * Pinned "now" (the seed covers one week in March 2026). Default: Thu 5 Mar 2026 17:00 in Da Nang —
+   * after the 16:00 cut-off, so Friday's schedule is final.
+   */
+  APP_NOW: z.iso
+    .datetime({ offset: true, error: "APP_NOW must be an ISO-8601 date-time with offset" })
+    .default("2026-03-05T17:00:00+07:00"),
 });
 
 export type Config = z.infer<typeof envSchema>;

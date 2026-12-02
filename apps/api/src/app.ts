@@ -8,11 +8,14 @@ import type { PrismaClient } from "./lib/db";
 import { createEventBus, type EventBus } from "./lib/events";
 import { createErrorHandler, notFoundHandler, resolveRequestId, sendError } from "./lib/http";
 import type { Logger } from "./lib/logger";
+import { createDirectoryRepository } from "./modules/directory/directory.repository";
+import { createDirectoryRouter } from "./modules/directory/directory.routes";
+import { createDirectoryService } from "./modules/directory/directory.service";
 import { createHealthRouter } from "./modules/health/health.routes";
-import { registerNotesListeners } from "./modules/notes/notes.listeners";
-import { createNotesRepository } from "./modules/notes/notes.repository";
-import { createNotesRouter } from "./modules/notes/notes.routes";
-import { createNotesService } from "./modules/notes/notes.service";
+import { registerSchedulingListeners } from "./modules/scheduling/scheduling.listeners";
+import { createSchedulingRepository } from "./modules/scheduling/scheduling.repository";
+import { createSchedulingRouter } from "./modules/scheduling/scheduling.routes";
+import { createSchedulingService } from "./modules/scheduling/scheduling.service";
 
 export interface AppDeps {
   config: Config;
@@ -79,12 +82,16 @@ export function createApp({ config, logger, prisma, events: providedEvents }: Ap
     }),
   );
 
-  const notesService = createNotesService({
-    repository: createNotesRepository(prisma),
+  const directory = createDirectoryService(createDirectoryRepository(prisma));
+  const scheduling = createSchedulingService({
+    repository: createSchedulingRepository(prisma),
+    directory,
     events,
+    now: () => new Date(config.APP_NOW),
   });
-  registerNotesListeners(events, logger);
-  app.use("/api/v1/notes", createNotesRouter(notesService));
+  registerSchedulingListeners(events, logger);
+  app.use("/api/v1", createDirectoryRouter(directory));
+  app.use("/api/v1", createSchedulingRouter(scheduling));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));

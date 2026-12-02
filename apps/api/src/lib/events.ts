@@ -6,7 +6,9 @@
  */
 
 export interface DomainEvents {
-  "note.created": { id: string; title: string; occurredAt: string };
+  "lesson.booked": { lessonId: string; occurredAt: string };
+  /** Future consumers: tutor notification, "a slot opened" for the waitlist. */
+  "lesson.moved": { lessonId: string; occurredAt: string };
 }
 
 type Handler<T> = (payload: T) => void | Promise<void>;

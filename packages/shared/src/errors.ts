@@ -21,12 +21,20 @@ export interface FieldIssue {
   message: string;
 }
 
+/** One broken business rule inside a `CONFLICT` response (see scheduling.ts `RULES`). */
+export interface RuleIssue {
+  rule: string;
+  message: string;
+  conflictingLessonId?: string;
+}
+
 /** Shape of every non-2xx response body. */
 export interface ApiErrorBody {
   error: {
     code: ErrorCode;
     message: string;
-    details?: FieldIssue[];
+    /** `FieldIssue[]` for VALIDATION_ERROR, `RuleIssue[]` for CONFLICT. */
+    details?: FieldIssue[] | RuleIssue[];
     requestId: string;
   };
 }

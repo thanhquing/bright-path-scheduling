@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldIssue } from "@app/shared";
+import type { ErrorCode, FieldIssue, RuleIssue } from "@app/shared";
 
 /** An error that is safe to show to the client. Anything else becomes a 500. */
 export class AppError extends Error {
@@ -6,7 +6,7 @@ export class AppError extends Error {
     readonly status: number,
     readonly code: ErrorCode,
     message: string,
-    readonly details?: FieldIssue[],
+    readonly details?: FieldIssue[] | RuleIssue[],
   ) {
     super(message);
     this.name = "AppError";

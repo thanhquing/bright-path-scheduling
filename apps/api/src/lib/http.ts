@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ApiErrorBody, ErrorCode, FieldIssue } from "@app/shared";
+import type { ApiErrorBody, ErrorCode, FieldIssue, RuleIssue } from "@app/shared";
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from "express";
 import { type ZodType, z } from "zod";
 import { AppError } from "./errors";
@@ -24,7 +24,7 @@ export function sendError(
   status: number,
   code: ErrorCode,
   message: string,
-  details?: FieldIssue[],
+  details?: FieldIssue[] | RuleIssue[],
 ): void {
   const body: ApiErrorBody = {
     error: { code, message, ...(details ? { details } : {}), requestId: requestIdOf(req) },

@@ -1,3 +1,3 @@
 export * from "./errors";
-export * from "./notes";
 export * from "./pagination";
+export * from "./scheduling";
