@@ -1,4 +1,4 @@
-import type { ApiErrorBody, ErrorCode, FieldIssue } from "@app/shared";
+import type { ApiErrorBody, ErrorCode, FieldIssue, RuleIssue } from "@app/shared";
 import type { ZodType } from "zod";
 
 /** Error thrown for every failed request: API error bodies and network failures alike. */
@@ -8,7 +8,8 @@ export class ApiError extends Error {
     readonly code: ErrorCode | "NETWORK_ERROR" | "UNEXPECTED_RESPONSE",
     message: string,
     readonly requestId?: string,
-    readonly details?: FieldIssue[],
+    /** Field problems for VALIDATION_ERROR, broken business rules for CONFLICT. */
+    readonly details?: FieldIssue[] | RuleIssue[],
   ) {
     super(message);
     this.name = "ApiError";
@@ -61,6 +62,7 @@ export async function request<T = void>(path: string, options: RequestOptions<T>
     if (isApiErrorBody(payload)) {
       const { code, details, requestId: bodyRequestId } = payload.error;
       // The server's message is only safe to show for field-level problems; otherwise stay generic.
+      // A CONFLICT keeps its details: the UI lists each rule message (plain business text).
       const message = code === "VALIDATION_ERROR" ? payload.error.message : GENERIC_MESSAGE;
       throw new ApiError(response.status, code, message, bodyRequestId ?? requestId, details);
     }

@@ -10,14 +10,13 @@ export function Layout() {
         Skip to content
       </a>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center px-4 py-3">
           <Link to="/" className="text-lg font-semibold tracking-tight">
-            Notes
+            Bright Path · Schedule
           </Link>
-          <span className="text-sm text-slate-500">Starter app</span>
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-3xl px-4 py-8">
+      <main id="main" className="mx-auto max-w-5xl px-4 py-4">
         <Outlet />
       </main>
     </div>

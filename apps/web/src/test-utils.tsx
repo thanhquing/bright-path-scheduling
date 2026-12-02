@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 
 export function renderWithClient(ui: ReactElement) {
@@ -8,6 +9,18 @@ export function renderWithClient(ui: ReactElement) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
+/** Like `renderWithClient`, inside a router starting at `route` (for pages that read the URL). */
+export function renderWithRouter(ui: ReactElement, route = "/") {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 export function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
