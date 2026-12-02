@@ -10,6 +10,15 @@ after the 16:00 cut-off is shown as a change ("was 09:00 R1"), never a silent ov
 **Read first:** [DECISIONS.md](DECISIONS.md) — what hurts, what I chose to build and why, the design,
 and an honest reflection.
 
+| Read | What it is | Kind |
+|---|---|---|
+| [DECISIONS.md](DECISIONS.md) | The four phases the brief asks for | **Submission** |
+| This README | How to run it, what I saw, how it was built | **Submission** |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/adr/](docs/adr) | Data model, API, decisions with alternatives | Engineering docs |
+| [docs/SECURITY.md](docs/SECURITY.md), [docs/CODE-TOUR.md](docs/CODE-TOUR.md) | Threat model and checks; request flow file by file | Engineering docs |
+| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), `.claude/` | Conventions and guard-rails for human and AI contributors | Engineering docs |
+| [docs/BRIEF.md](docs/BRIEF.md), [docs/features.json](docs/features.json), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/DEMO.md](docs/DEMO.md) | Kickoff notes, acceptance criteria, progress log, demo script | Process notes, kept for transparency; in a real project they would live in the tracker and wiki |
+
 **Pinned clock:** the app believes it is **Thu 5 March 2026, 17:00** (Da Nang) — inside the seed week,
 after Thursday's cut-off, so Friday 6 March is final. Change it with `APP_NOW` in `.env`.
 
