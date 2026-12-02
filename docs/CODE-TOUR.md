@@ -33,7 +33,7 @@ locked (`:189`), the lesson is re-read, `evaluate` runs with `from` so a same-da
 the daily limit (`rules.ts:156`), the `before` snapshot is taken before the write, and a `moved`
 change is appended (`:240`). The seat's slot follows via the composite FK (`apps/api/prisma/migrations/20261202025159_init/migration.sql:161`).
 
-**Day view:** `SchedulePage.tsx:17` → `GET /api/v1/schedule` (`routes.ts:48`) → `service.ts:100`
+**Day view:** `SchedulePage.tsx:46` → `GET /api/v1/schedule` (`routes.ts:48`) → `service.ts:100`
 → `repository.ts:170` (lessons with seats and post-cut-off changes).
 
 **Key decisions:** DB-enforced clashes ([ADR-0001](adr/0001-conflicts-enforced-by-postgres.md)),

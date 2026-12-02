@@ -197,16 +197,24 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
 - The UI has not been tested with Mai. The time grid assumes a laptop screen; on a phone it scrolls
   sideways.
 
-**Where my AI assistant helped:** I used Claude Code throughout. It read the brief (from the
-rendered page, after noticing the scrambled text layer), helped draft this document and the
-architecture notes, and wrote most of the code to my design. A smaller sub-agent built the React
-screens from a spec I wrote. I chose the feature and the rules split, checked the constraint design
-on a throwaway Postgres first, and reviewed every file. The tests caught two real bugs: the "before"
-snapshot of a move was taken after the write (unit test), and the daily limit refused every same-day
-move on a day that was already over the limit (e2e test).
+**Where my AI assistant helped:** I used Claude Code throughout, and DeepSeek for a second opinion.
+- Claude read the brief from the rendered page, after noticing the scrambled text layer. It drafted
+  this document and the architecture notes, and wrote most of the code to my design.
+- Smaller sub-agents built the React screens from specs I wrote: first a list view, then the time
+  grid. Another clicked through the happy paths in a real Chrome.
+- An independent evaluator agent reviewed the delivery. Its findings are fixed or listed under
+  "What I know is weak".
+- I chose the feature and the rules split, checked the constraint design on a throwaway Postgres
+  first, and reviewed the code.
+- The tests caught two real bugs: the "before" snapshot of a move was taken after the write (unit
+  test), and the daily limit refused every same-day move on a day already over the limit (e2e test).
 
-**A suggestion I threw away:** store each export row as its own
-lesson and let two lessons share a room when both carry an `exam_pair` flag. It makes the seed
-trivial and matches the spreadsheet one-to-one. I rejected it because it turns "a room holds one
-lesson at a time" into "one lesson, unless a flag says otherwise", and the flag is exactly the kind
-of opt-out a desperate Monday morning would abuse. Two seats in one lesson keep the rule absolute.
+**A suggestion I threw away:** DeepSeek's review said a hard 6-per-day limit and a hard Monday
+closure are bugs. Its argument: Mai breaks the limit when desperate, and L032 shows a Monday lesson
+did happen. So it wanted both rules made soft, with an override reason logged. I kept them hard. The
+brief says the owner "wants it enforced", and the owner is paying. An override button would rebuild
+the exact habit he is trying to stop, on the first busy morning. History still loads (L032 and the
+7th T1 lesson are kept and flagged). A logged override is listed as a question for the owner, not
+built by default. A smaller one I also dropped: storing the exam pair as two lessons sharing a room
+behind an `exam_pair` flag. That turns "a room holds one lesson at a time" into "unless a flag says
+otherwise". Two seats in one lesson keep the rule absolute.
