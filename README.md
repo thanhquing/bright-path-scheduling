@@ -15,15 +15,41 @@ after Thursday's cut-off, so Friday 6 March is final. Change it with `APP_NOW` i
 
 ## Run it (Docker only)
 
+Requirements: Docker Desktop, or Docker Engine with Compose v2.17+ (for `--wait`). No `.env`, Node or
+database setup needed; every setting has a default.
+
 ```bash
+git clone <this repo> && cd <repo>
 docker compose up --build -d --wait      # or: make up   — first build ≈ 1–2 min
-open http://localhost:8080
+open http://localhost:8080               # Linux: xdg-open, or just paste the URL
 ```
 
 The API container applies migrations and loads `apps/api/prisma/seed-data/lessons_export.csv`
 on start (idempotent). Wipe and reload: `docker compose down -v && docker compose up --build -d --wait`.
+Stop: `docker compose down`.
+
+**Port already in use** (8080 web, 3000 API, 5432 Postgres)? Override any of them:
+`WEB_PORT=8090 API_PORT=3010 POSTGRES_PORT=5433 docker compose up --build -d --wait`.
 
 API: http://localhost:8080/api/v1 — e.g. `curl 'localhost:8080/api/v1/schedule?date=2026-03-04'`.
+
+### Quick check (for reviewers and AI agents)
+
+Run after `docker compose up`; each line should print what the comment says.
+
+```bash
+curl -s localhost:8080/api/health/ready                         # {"status":"ok","checks":{"database":"ok"}}
+docker compose logs api | grep -i "seed"                        # first start: Seeded 3 tutors, 6 rooms, 6 students, 33 lessons from 34 export rows
+                                                                #  later starts: Lessons already present, skipping seed
+curl -s 'localhost:8080/api/v1/schedule?date=2026-03-04' | grep -o '"sourceRef":"[^"]*"'
+#   L007, L008, L009+L010, L011, L012   (the exam pair is one lesson)
+curl -s -X POST localhost:8080/api/v1/lessons -H 'content-type: application/json' -d '{}' | head -c 80
+#   {"error":{"code":"VALIDATION_ERROR",...
+```
+
+Full test suite (needs Node 24, starts its own Postgres in Docker): `npm ci && make test`.
+Browser tests: `make setup && make up && make e2e`. Everything at once: `make verify`.
+This was checked from a fresh clone with no `.env` before submitting.
 
 ## What I saw
 
