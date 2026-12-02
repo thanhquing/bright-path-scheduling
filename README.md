@@ -123,10 +123,51 @@ make db-reset  # fresh local DB, migrate, seed
 apps/api/prisma/                 schema.prisma, migrations/ (hand-written rule constraints), seed.ts, seed-data/
 apps/api/src/modules/scheduling  rules (pure) → service → repository → routes
 apps/api/src/modules/directory   tutors, rooms, students (reference lists)
-apps/web/src/features/schedule   day view, book and move forms
+apps/web/src/features/schedule   time-grid day board, book sheet, move popover
 packages/shared/src/scheduling.ts  Zod contract + centre rules shared by API and web
 docs/                            ARCHITECTURE, adr/, BRIEF, PROGRESS
 ```
 
 Conventions for contributors and coding agents: [AGENTS.md](AGENTS.md). Architecture:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions with alternatives: [docs/adr/](docs/adr).
+
+## Architecture and key decisions
+
+```mermaid
+flowchart LR
+  mai([Mai · receptionist]) --> web[Web · React SPA on nginx]
+  web -->|/api/v1 JSON| api[API · Express modular monolith]
+  api -->|Prisma + typed raw SQL| db[(PostgreSQL 17 · btree_gist)]
+```
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Clashes (room, tutor, student) are Postgres **exclusion constraints**, not only app checks ([ADR-0001](docs/adr/0001-conflicts-enforced-by-postgres.md)) | "If the system allows it, the system is broken": must hold under concurrency and for any future code path | Postgres-specific; hand-written SQL Prisma does not model |
+| Exam pair = **one lesson with two seats** | keeps "a room holds one lesson at a time" absolute while allowing Mai's deliberate pairs | one family of a pair cannot cancel alone yet |
+| Current-state row + **append-only change log** ([ADR-0002](docs/adr/0002-changes-as-append-only-history.md)) | a post-cut-off move is visible as "was → now", never a silent overwrite | two writes per change (one transaction) |
+| Seed keeps history **as it happened** and flags rule breaks ([ADR-0003](docs/adr/0003-seed-keeps-history-and-flags-violations.md)) | the export is evidence; rewriting it would hide the problem | a narrow `exempt_from_rules` escape hatch, CHECK-guarded |
+| No `PUT /lessons/:id`; a move is a named action with a reason | full replace is exactly how the spreadsheet loses information | — |
+
+Security: Zod on every input, helmet + CSP, CORS allowlist, 100 kb body limit, rate limit, error
+envelope without internals, non-root containers, no secrets in git; no auth (internal tool, documented
+gap). Measured results: [docs/SECURITY.md](docs/SECURITY.md).
+
+## What's next
+
+1. **Cancel / no-show with the 4-hour rule** — Mai's worst daily pain; the model already supports it.
+2. **Tutor notifications from the change log** — ends "which message is real?".
+3. **Resolve flagged history with the owner**, then remove the exemption escape hatch.
+4. Login, week view.
+
+Weaknesses I know about are listed honestly at the end of [DECISIONS.md](DECISIONS.md).
+
+## How this was built
+
+- **Time:** within the 2.5-hour box (09:41–12:11 on the day), reading included; the history shows the
+  order of work.
+- **AI:** Claude Code throughout, with a structured delivery workflow (brief → shape → build →
+  independent review), plus DeepSeek for a second opinion on the brief. The repository starter
+  (Express/Prisma/React skeleton, Docker, Makefile, lint/test setup — first commit) was prepared before
+  the assessment; everything after it was written for this brief. I made the product and design
+  decisions and reviewed the diffs. Details in [DECISIONS.md](DECISIONS.md) §4.
+

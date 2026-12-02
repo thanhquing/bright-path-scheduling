@@ -204,6 +204,9 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
   grid. Another clicked through the happy paths in a real Chrome.
 - An independent evaluator agent reviewed the delivery. Its findings are fixed or listed under
   "What I know is weak".
+- The repository starter (the first commit: Express/Prisma/React skeleton, Docker, Makefile,
+  lint and test setup) was prepared before the assessment. Everything after it was written for this
+  brief.
 - I chose the feature and the rules split, checked the constraint design on a throwaway Postgres
   first, and reviewed the code.
 - The tests caught two real bugs: the "before" snapshot of a move was taken after the write (unit
