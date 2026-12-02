@@ -1,26 +1,72 @@
-# <Project name>
+# Bright Path — conflict-guarded booking
 
-<One or two sentences: the problem this solves and for whom.>
+An internal scheduling tool for Bright Path Learning Centre (Da Nang). Mai, the receptionist, books
+or moves a lesson; the tool refuses anything that breaks the centre's rules — a student, tutor or room
+in two places at once, a 7th lesson for a tutor, a Monday, outside 09:00–21:30 — and says why. A move
+after the 16:00 cut-off is shown as a change ("was 09:00 R1"), never a silent overwrite.
 
-## Quick start (Docker only)
+**Read first:** [DECISIONS.md](DECISIONS.md) — what hurts, what I chose to build and why, the design,
+and an honest reflection.
 
-Requirements: Docker Desktop (or Docker Engine + Compose v2).
+**Pinned clock:** the app believes it is **Thu 5 March 2026, 17:00** (Da Nang) — inside the seed week,
+after Thursday's cut-off, so Friday 6 March is final. Change it with `APP_NOW` in `.env`.
+
+## Run it (Docker only)
 
 ```bash
-cp .env.example .env        # optional — every variable has a safe default
-docker compose up --build   # first build ≈ 1 min
+docker compose up --build -d --wait      # or: make up   — first build ≈ 1–2 min
+open http://localhost:8080
 ```
 
-Open **http://localhost:8080**. The API is at http://localhost:8080/api/v1 (and directly on
-http://localhost:3000). Stop with `Ctrl+C`, or `docker compose down` (add `-v` to wipe data).
+The API container applies migrations and loads `apps/api/prisma/seed-data/lessons_export.csv`
+on start (idempotent). Wipe and reload: `docker compose down -v && docker compose up --build -d --wait`.
 
-Ports already in use? Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in `.env`.
+API: http://localhost:8080/api/v1 — e.g. `curl 'localhost:8080/api/v1/schedule?date=2026-03-04'`.
 
-## What it does
+## What I saw
 
-<Short walkthrough of the main flow, matching docs/DEMO.md.>
+On a fresh `docker compose up`, the API log prints the seed's audit of the old spreadsheet:
 
-## Development
+```
+Seeded 3 tutors, 6 rooms, 6 students, 33 lessons from 34 export rows
+Rows that broke a centre rule (6):
+  L008      EXEMPT  Le Minh Chau already has a lesson 09:00–10:00 (R3, Le Thu) [clashes with L007]
+  L022      FLAGGED Same student with the same tutor twice this day (L021) — check it is not a duplicate entry
+  L025      FLAGGED Same student with the same tutor twice this day (L018) — check it is not a duplicate entry
+  L027      FLAGGED Ngoc Anh already has 6 lessons on 2026-03-06 (limit 6)
+  L032      EXEMPT  The centre is closed on Mondays
+  L034      EXEMPT  Ngoc Anh is already teaching 09:00–10:00 in R1 [clashes with L033]
+```
+
+34 rows → 33 lessons because L009 + L010 (the exam pair) become one lesson with two students.
+`EXEMPT` rows cannot coexist with another row, so they are kept as history but do not block their
+slot in the database; `FLAGGED` rows stay under every rule. Booking against the seeded week:
+
+```
+POST /api/v1/lessons  Pham Duc · R2 · Tran Bao Long · Sat 7 Mar 10:00 · 60
+409 {"code":"CONFLICT","details":[{"rule":"STUDENT_BUSY",
+     "message":"Tran Bao Long already has a lesson 09:00–10:30 (R3, Le Thu)", ...}]}
+
+POST /api/v1/lessons  … Mon 9 Mar 21:00 · 60
+409 details: CLOSED_DAY "The centre is closed on Mondays"
+             OUTSIDE_HOURS "Lessons run between 09:00 and 21:30; this one is 21:00–22:00"
+```
+
+Tests on that run: 26 API unit, 24 API integration (real Postgres), 19 web, 7 Playwright e2e — all
+green, and the e2e suite passes a second time on the same database.
+
+## Try it
+
+| Do | Expect |
+|---|---|
+| Open `/?date=2026-03-04` | L008 flagged: "Le Minh Chau already has a lesson 09:00–10:00 (R3, Le Thu) [clashes with L007]"; R1 11:00 is one exam-pair lesson with two students |
+| Open `/?date=2026-03-06` | Friday is *final*; L027 flagged as Ngoc Anh's 7th lesson |
+| `/?date=2026-03-07` → Book: Pham Duc, R2, Tran Bao Long, 10:00, 60 min | Refused: "Tran Bao Long already has a lesson 09:00–10:30 (R3, Le Thu)" |
+| Same at 13:00 | Booked |
+| `/?date=2026-03-06` → Move Vu Ha My 09:00 R1 → 14:30 R3, reason "family asked" | Saved and marked "Changed after cut-off — was 09:00 R1" |
+| Book anything on Mon 9 Mar, or at 21:00 for 60 min | Refused: closed / outside hours |
+
+## Development and tests
 
 Requirements: Node.js 24 (`nvm use`), Docker.
 
@@ -29,44 +75,27 @@ make setup     # npm ci + .env
 make dev       # Postgres in Docker; API :3000 and Web :5173 with hot reload
 make test      # unit + integration (real Postgres) + web tests
 make e2e       # Playwright against the running stack (make up first)
-make verify    # lint + typecheck + tests + Docker build + e2e — run before handing off
-make help      # every command
+make verify    # lint + typecheck + tests + Docker build + e2e
+make db-reset  # fresh local DB, migrate, seed
 ```
 
-## Architecture
+| Level | What it proves |
+|---|---|
+| Unit — `scheduling.rules.test.ts`, `scheduling.service.test.ts` | every rule and message; cut-off maths; moves record before/after; tutor locks |
+| Integration — `scheduling.routes.int.test.ts` (real Postgres) | API contract and status codes; **the database itself refuses** overlapping rooms, tutors and students and Monday lessons when the application is bypassed; the rule constraints still exist |
+| Web — `apps/web/src/features/schedule/*.test.tsx` | day view, refusal messages, booking request |
+| E2E — `e2e/tests/*.spec.ts` | the three acceptance flows in a real browser against Docker |
 
-```mermaid
-flowchart LR
-  user([User]) --> web[Web · React SPA on nginx]
-  web -->|/api/v1| api[API · Express modular monolith]
-  api -->|Prisma| db[(PostgreSQL)]
+## Layout
+
+```
+apps/api/prisma/                 schema.prisma, migrations/ (hand-written rule constraints), seed.ts, seed-data/
+apps/api/src/modules/scheduling  rules (pure) → service → repository → routes
+apps/api/src/modules/directory   tutors, rooms, students (reference lists)
+apps/web/src/features/schedule   day view, book and move forms
+packages/shared/src/scheduling.ts  Zod contract + centre rules shared by API and web
+docs/                            ARCHITECTURE, adr/, BRIEF, PROGRESS
 ```
 
-- **Web:** React 19, Vite, React Router, TanStack Query, Tailwind CSS.
-- **API:** Express 5, Zod validation, Prisma, pino structured logs with request ids.
-- **Contract:** `packages/shared` holds the Zod schemas used by both the API and the Web.
-- **Quality:** Biome, strict TypeScript, Vitest, Supertest, Testing Library, Playwright,
-  husky + commitlint, GitHub Actions CI.
-
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · decisions: [docs/adr/](docs/adr) ·
-code walkthrough: [docs/CODE-TOUR.md](docs/CODE-TOUR.md) · security:
-[docs/SECURITY.md](docs/SECURITY.md) · conventions for contributors and coding agents:
-[AGENTS.md](AGENTS.md).
-
-## Key decisions and trade-offs
-
-| Decision | Why | Trade-off |
-|---|---|---|
-| <decision> | <reason> | <what we give up> |
-
-## Testing
-
-<What is covered at each level, with counts, and how to run it.>
-
-## What's next
-
-1. <next step and why it matters>
-
-## How this was built
-
-<Honest note on time spent and AI usage.>
+Conventions for contributors and coding agents: [AGENTS.md](AGENTS.md). Architecture:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions with alternatives: [docs/adr/](docs/adr).

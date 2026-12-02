@@ -144,6 +144,7 @@ the day before the old *or* the new date. Nothing is overwritten silently:
 | 60/90 minutes, closed Monday, 09:00–21:30 | **DB** CHECKs, plus code for the wording | Cheap, never changes per request |
 | Exemptions only with a written reason | **DB** CHECK. The API has no field to set it | Stops the seed's escape hatch being used for new bookings |
 | Max 6 per tutor per day | **Code**, inside a transaction that locks the tutor row (`FOR UPDATE`) | A count across rows can't be a CHECK or EXCLUDE. The lock removes the race |
+| …but a move within the same tutor's same day is never refused for the limit | **Code** | It adds no load. Without this, T1's over-full Friday from the export could not even be untangled (found by the e2e test) |
 | Not in the past; `after_cutoff` | **Code** | Depends on the pinned clock, which is configuration, not data |
 
 The code runs every check first so it can return **all** the reasons in one `409`. If a constraint
@@ -193,8 +194,9 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
 rendered page, after noticing the scrambled text layer), helped draft this document and the
 architecture notes, and wrote most of the code to my design. A smaller sub-agent built the React
 screens from a spec I wrote. I chose the feature and the rules split, checked the constraint design
-on a throwaway Postgres first, and reviewed every file. The tests caught one real bug in a draft
-(the "before" snapshot of a move was taken after the write).
+on a throwaway Postgres first, and reviewed every file. The tests caught two real bugs: the "before"
+snapshot of a move was taken after the write (unit test), and the daily limit refused every same-day
+move on a day that was already over the limit (e2e test).
 
 **A suggestion I threw away:** _(to be confirmed by the lead)_ store each export row as its own
 lesson and let two lessons share a room when both carry an `exam_pair` flag. It makes the seed

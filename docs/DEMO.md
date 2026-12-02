@@ -1,9 +1,16 @@
 # Demo script (2 minutes)
 
-Tell it as client value, not as a code tour.
-
-1. **Problem (15 s):** <who struggles with what today>.
-2. **Start (15 s):** `cp .env.example .env && docker compose up --build` → open http://localhost:8080.
-3. **Core flow (60 s):** <step-by-step clicks of the main job, what the user sees at each step>.
-4. **Quality (15 s):** `make verify` — lint, types, unit/integration/e2e tests, Docker build.
-5. **Next (15 s):** <top 2 next steps and why they matter to the client>.
+1. **Problem (15 s):** a student was booked into two places twice last term; tutors get corrections
+   and don't know which is real. Mai, who holds it all together, leaves in eight weeks.
+2. **Start (15 s):** `docker compose up --build -d --wait` → http://localhost:8080. The API log shows
+   the seed's audit: six rows of the real export broke a rule (L008 double booking, L032 Monday…).
+3. **Core flow (60 s):**
+   - Wed 4 Mar: L008 flagged "Le Minh Chau already has a lesson… [clashes with L007]"; the exam pair is
+     one lesson with two students.
+   - Sat 7 Mar → Book Pham Duc, R2, Tran Bao Long, 10:00 → refused with the reason. 13:00 → booked.
+   - Fri 6 Mar (final, pinned now is Thu 17:00) → Move Vu Ha My 09:00 R1 → 14:30 R3, "family asked"
+     → "Changed after cut-off — was 09:00 R1".
+4. **Quality (15 s):** the integration suite inserts clashing rows *bypassing the app* and Postgres
+   refuses them; 26 unit, 24 integration, 19 web, 7 e2e tests.
+5. **Next (15 s):** cancellations with the 4-hour rule on the same model; tutor notifications from the
+   change log.
