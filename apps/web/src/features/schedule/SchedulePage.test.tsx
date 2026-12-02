@@ -1,4 +1,4 @@
-import type { DaySchedule } from "@app/shared";
+import type { DaySchedule, Lesson } from "@app/shared";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -198,5 +198,68 @@ describe("SchedulePage", () => {
     );
     // The schedule was refetched and now shows the lesson.
     expect(await screen.findByRole("region", { name: "R1" })).toHaveTextContent("11:00–12:30");
+  });
+
+  it("opens a block to show it in full and folds it away with Escape", async () => {
+    mockApi(makeDay({ lessons: [LESSON_FLAGGED] }));
+    renderWithRouter(<SchedulePage />, "/?date=2026-03-06");
+
+    const r2 = await screen.findByRole("region", { name: "R2" });
+    const toggle = within(r2).getByRole("button", { expanded: false });
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // Still the same list item: nothing is duplicated into a second popup.
+    expect(within(r2).getAllByRole("listitem")).toHaveLength(1);
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows lessons that overlap in one room side by side", async () => {
+    const takeover = {
+      ...LESSON_MOVED,
+      id: IDS.lessonA,
+      sourceRef: "L099",
+      room: ROOMS[1] as Lesson["room"],
+    };
+    const cancelled = { ...LESSON_MOVED, status: "cancelled" as const, sourceRef: "L098" };
+    mockApi(makeDay({ lessons: [cancelled, takeover] }));
+    renderWithRouter(<SchedulePage />, "/?date=2026-03-06");
+
+    const r2 = await screen.findByRole("region", { name: "R2" });
+    const items = within(r2).getAllByRole("listitem");
+
+    expect(items).toHaveLength(2);
+    expect(items.map((item) => item.style.width)).toEqual(["calc(50% - 4px)", "calc(50% - 4px)"]);
+  });
+
+  it("moves a lesson from its block and confirms with a friendly notice", async () => {
+    const moved = {
+      ...LESSON_FLAGGED,
+      room: ROOMS[2] as Lesson["room"],
+      startTime: "14:30",
+      endTime: "15:30",
+    };
+    mockApi(makeDay({ lessons: [LESSON_FLAGGED] }), (url, init) => {
+      if (url !== `/api/v1/lessons/${IDS.lessonB}/move` || init?.method !== "POST") {
+        return jsonResponse({}, { status: 404 });
+      }
+      return jsonResponse({ data: moved });
+    });
+    renderWithRouter(<SchedulePage />, "/?date=2026-03-06");
+
+    const item = within(await screen.findByRole("region", { name: "R2" })).getByRole("listitem");
+    await userEvent.click(
+      within(item).getByRole("button", { name: "Move Tran Bao Long at 09:00" }),
+    );
+    const form = await within(item).findByRole("form", { name: "Move lesson" });
+    await userEvent.type(within(form).getByLabelText("Reason"), "family asked");
+    await userEvent.click(within(form).getByRole("button", { name: "Move lesson" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Moved Tran Bao Long to Fri 6 Mar, 14:30–15:30 in R3",
+    );
   });
 });

@@ -73,7 +73,7 @@ export function BookLessonForm({ defaultDate, onBooked, onCancel }: BookLessonFo
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-label="Book a lesson" className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Tutor" error={fields.tutorId}>
           <Select value={tutorId} onChange={(e) => setTutorId(e.target.value)}>
             <option value="">Choose a tutor</option>

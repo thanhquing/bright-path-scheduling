@@ -51,3 +51,9 @@ export function formatPinnedNow(now: string): string {
   const { weekday, day, month, year } = parts(date);
   return `Now: ${weekday.slice(0, 3)} ${day} ${month.slice(0, 3)} ${year}, ${time} (pinned)`;
 }
+
+/** `2026-03-06` → `Fri 6 Mar`. */
+export function formatShortDate(date: string): string {
+  const { weekday, day, month } = parts(date);
+  return `${weekday.slice(0, 3)} ${day} ${month.slice(0, 3)}`;
+}
