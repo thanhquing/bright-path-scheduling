@@ -89,6 +89,30 @@ describe("evaluate", () => {
     expect(rules(candidate({ slot: at("2026-03-07", "17:00") }), six.slice(0, 5))).toEqual([]);
   });
 
+  it("lets a lesson move within an over-full tutor day but not onto one", () => {
+    const seven = Array.from({ length: 7 }, (_, i) =>
+      existing({
+        id: `l${i}`,
+        tutorId: "tutor-b",
+        roomId: `r${i}`,
+        studentIds: [],
+        slot: at("2026-03-06", `${10 + i}:00`),
+      }),
+    );
+    const sameDay = candidate({
+      lessonId: "l0",
+      from: { tutorId: "tutor-b", date: "2026-03-06" },
+      slot: at("2026-03-06", "18:00"),
+    });
+    expect(rules(sameDay, seven)).toEqual([]);
+    const fromAnotherDay = {
+      ...sameDay,
+      lessonId: "x",
+      from: { tutorId: "tutor-b", date: "2026-03-07" },
+    };
+    expect(rules(fromAnotherDay, seven)).toEqual(["TUTOR_DAY_FULL"]);
+  });
+
   it("refuses Mondays and times outside 09:00–21:30", () => {
     expect(rules(candidate({ slot: at("2026-03-09", "10:00") }))).toEqual(["CLOSED_DAY"]);
     expect(rules(candidate({ slot: at("2026-03-07", "08:30") }))).toEqual(["OUTSIDE_HOURS"]);

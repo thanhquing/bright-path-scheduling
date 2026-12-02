@@ -256,6 +256,19 @@ describe("SchedulingService.move", () => {
     expect(locked.at(-1)).toEqual(["t1", "t2"]);
   });
 
+  it("records nothing when a lesson is moved to where it already is", async () => {
+    const { service, add, changes } = setup();
+    const id = await add("t1", "r1", ["s1"], "2026-03-06", "09:00");
+    const same = await service.move(id, {
+      date: "2026-03-06",
+      startTime: "09:00",
+      roomId: "r1",
+      reason: "x",
+    });
+    expect(same.revision).toBe(1);
+    expect(changes).toHaveLength(0);
+  });
+
   it("returns 404 for an unknown lesson", async () => {
     const { service } = setup();
     const error = await refusal(

@@ -176,6 +176,15 @@ export function createSchedulingService(deps: {
       };
       const local = toLocal(now());
 
+      // Moving a lesson to where it already is changes nothing: no new revision, no change record.
+      const unchanged =
+        current.tutor.id === tutor.id &&
+        current.room.id === room.id &&
+        current.slot.date === slot.date &&
+        current.slot.startMin === slot.startMin &&
+        current.slot.durationMin === slot.durationMin;
+      if (unchanged) return current;
+
       await guarded(() =>
         repository.withTutorsLocked([current.tutor.id, tutor.id], async (tx) => {
           // Re-read inside the lock: the lesson may have changed since the first read.
@@ -200,6 +209,7 @@ export function createSchedulingService(deps: {
             ...evaluate(
               {
                 lessonId: lesson.id,
+                from: { tutorId: lesson.tutor.id, date: lesson.slot.date },
                 tutorId: tutor.id,
                 tutorName: tutor.name,
                 roomId: room.id,

@@ -27,6 +27,8 @@ export interface ExistingLesson {
 export interface Candidate {
   /** Set when moving an existing lesson, so it never clashes with itself. */
   lessonId?: string;
+  /** Where a moved lesson is today: a move within the same tutor-day adds no load. */
+  from?: { tutorId: string; date: string };
   tutorId: string;
   tutorName: string;
   roomId: string;
@@ -149,10 +151,16 @@ export function evaluate(candidate: Candidate, context: RuleContext): RuleViolat
     }
   }
 
+  // A move that keeps the lesson on the same tutor's same day adds no load, so it is never refused
+  // for the daily limit — otherwise an already over-full day (T1 on 6 Mar) could not even be fixed.
+  const addsLoad =
+    !candidate.from ||
+    candidate.from.tutorId !== candidate.tutorId ||
+    candidate.from.date !== candidate.slot.date;
   const tutorLessons = others.filter(
     (lesson) => lesson.tutorId === candidate.tutorId && lesson.slot.date === candidate.slot.date,
   ).length;
-  if (tutorLessons >= CENTRE_RULES.maxLessonsPerTutorPerDay) {
+  if (addsLoad && tutorLessons >= CENTRE_RULES.maxLessonsPerTutorPerDay) {
     violations.push({
       rule: "TUTOR_DAY_FULL",
       message: `${candidate.tutorName} already has ${tutorLessons} lessons on ${candidate.slot.date} (limit ${CENTRE_RULES.maxLessonsPerTutorPerDay})`,
