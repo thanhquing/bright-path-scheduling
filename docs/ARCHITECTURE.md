@@ -121,23 +121,11 @@ row is history).
 
 | Screen | Route | Purpose | States |
 |---|---|---|---|
-| Day schedule | `/?date=YYYY-MM-DD` | lessons for the day grouped by room; prev/next day; badges for import issues and post-cut-off changes | loading · empty (closed day / no lessons) · error · success |
-| Book panel | on the day screen | form: tutor, room, student(s), date, start, duration; shows each rule violation | idle · submitting · refused (list of reasons) · booked |
-| Move panel | on a lesson row | new date/time/room/tutor + reason | idle · submitting · refused · moved |
+| Day schedule | `/?date=YYYY-MM-DD` | time grid: room columns × 09:00–21:30, lessons sized by duration, fits 1280×800 without scrolling; amber = import issue, blue = post-cut-off change (expand a block for full text); summary strip; prev/next day | loading · empty (closed day / no lessons) · error · success |
+| Book sheet | right-side dialog on the day screen | form: tutor, room, student(s), date, start, duration; shows each rule violation | idle · submitting · refused (list of reasons) · booked |
+| Move popover | on a lesson block | new date/time/room/tutor + reason | idle · submitting · refused · moved |
 
-```
-┌ Bright Path · Schedule ───────────── now: Thu 5 Mar 17:00 (pinned) ┐
-│ ◀  Fri 6 Mar 2026  ▶                           [+ Book a lesson]   │
-│ R1 │ 09:00–10:00 Vu Ha My · Ngoc Anh                    [Move]     │
-│    │ 11:30–12:30 Tran Bao Long · Ngoc Anh  ⚠ possible duplicate    │
-│    │ 20:30–21:30 Bui An Nhien · Ngoc Anh   ⚠ 7th lesson for tutor  │
-│ R2 │ 09:00–10:00 Le Minh Chau · Pham Duc   ↻ changed after cut-off │
-│    │                                         was 08:30 R1          │
-│ R3 │ —                                                             │
-└────────────────────────────────────────────────────────────────────┘
-Refused: ✕ Le Minh Chau already has a lesson 09:00–10:00 (R3, Le Thu)
-         ✕ Ngoc Anh already has 6 lessons on Fri 6 Mar
-```
+Screenshot of the real screen: see README (`docs/screenshot-day.png`).
 
 ## 7. Non-functional requirements
 

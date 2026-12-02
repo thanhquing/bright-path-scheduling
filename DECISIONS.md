@@ -85,7 +85,7 @@ The tool will need these features:
 3. **Tutor's day:** one current schedule per tutor, with post-cut-off changes highlighted.
 4. **Notifications:** tell the tutor about a post-cut-off change, and tell the next family a slot
    opened (Zalo/WhatsApp).
-5. **Owner's "today" board:** rooms × hours on one screen.
+5. **Owner's "today" board:** rooms × hours on one screen, plus a week view.
 6. **Spreadsheet audit:** load Mai's sheet and list every rule it breaks, before she leaves.
 
 **Why #1 is worth more than the others right now:**
@@ -106,7 +106,8 @@ The tool will need these features:
   still runs on WhatsApp.
 - Tutors still get their day by message. Changes are visible in the tool, but nothing reaches the
   tutor yet.
-- The day view is a plain list per room, not the owner's at-a-glance board.
+- The owner gets the same day board as Mai (rooms × hours, one screen, no scrolling), because the
+  booking feature needs a view anyway. There is no week view and no owner-specific summary.
 - There is no login.
 
 ---
@@ -177,7 +178,7 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
    service already emits (plus a `lesson.cancelled` event with item 1), so "which message is real?"
    disappears.
 3. **Resolve the flagged history** with the owner, then remove the `exempt_from_rules` escape hatch.
-4. Login (Mai and the owner), and a glanceable today board.
+4. Login (Mai and the owner), and a week view.
 
 **What I know is weak:**
 - Status lives on the lesson, not the seat. One family of an exam pair cannot cancel alone.
@@ -193,7 +194,8 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
 - A move to the exact same place returns 200 with the unchanged lesson. The UI then says "Moved",
   although nothing changed. An invalid `?date=` shows a generic error instead of falling back to today.
 - Time handling assumes one zone with no daylight saving. That is true for Vietnam, but hard-coded.
-- The UI is functional, not designed. It has not been tested with Mai.
+- The UI has not been tested with Mai. The time grid assumes a laptop screen; on a phone it scrolls
+  sideways.
 
 **Where my AI assistant helped:** I used Claude Code throughout. It read the brief (from the
 rendered page, after noticing the scrambled text layer), helped draft this document and the

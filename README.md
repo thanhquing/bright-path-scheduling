@@ -5,6 +5,8 @@ or moves a lesson; the tool refuses anything that breaks the centre's rules — 
 in two places at once, a 7th lesson for a tutor, a Monday, outside 09:00–21:30 — and says why. A move
 after the 16:00 cut-off is shown as a change ("was 09:00 R1"), never a silent overwrite.
 
+![Friday 6 March on the day board, after moving L018 (blue). Amber blocks are rows the seed flagged.](docs/screenshot-day.png)
+
 **Read first:** [DECISIONS.md](DECISIONS.md) — what hurts, what I chose to build and why, the design,
 and an honest reflection.
 
