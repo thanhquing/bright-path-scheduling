@@ -9,13 +9,123 @@ datasource db {
   provider = "postgresql"
 }
 
-model Note {
+// Clash rules live in the migration SQL (Prisma cannot express them): see
+// prisma/migrations/*_init/migration.sql and docs/adr/0001-conflicts-enforced-by-postgres.md.
+// WHEN CREATING A NEW MIGRATION: Prisma will propose dropping "lesson_students_lesson_slot_fkey" and the
+// GENERATED expressions of lessons.slot / lessons.blocks_slot. Delete those lines from the generated SQL.
+// scheduling.routes.int.test.ts fails if any rule constraint goes missing.
+
+model Tutor {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title     String   @db.VarChar(120)
-  body      String?  @db.VarChar(2000)
+  code      String   @unique @db.VarChar(16)
+  name      String   @db.VarChar(120)
+  subject   String   @db.VarChar(60)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lessons   Lesson[]
 
-  @@index([createdAt(sort: Desc)])
-  @@map("notes")
+  @@map("tutors")
+}
+
+model Room {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lessons   Lesson[]
+
+  @@map("rooms")
+}
+
+model Student {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName  String          @unique @map("full_name") @db.VarChar(120)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  seats     LessonStudent[]
+
+  @@map("students")
+}
+
+enum LessonStatus {
+  booked
+  cancelled
+  no_show
+
+  @@map("lesson_status")
+}
+
+model Lesson {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tutorId         String          @map("tutor_id") @db.Uuid
+  roomId          String          @map("room_id") @db.Uuid
+  /// Local wall-clock time (Asia/Ho_Chi_Minh), stored without a zone.
+  startsAt        DateTime        @map("starts_at") @db.Timestamp(0)
+  durationMin     Int             @map("duration_min")
+  status          LessonStatus    @default(booked)
+  /// GENERATED: [starts_at, starts_at + duration). Read-only.
+  slot            Unsupported("tsrange")?
+  /// GENERATED: status <> cancelled AND NOT exempt_from_rules. Read-only.
+  blocksSlot      Boolean?        @map("blocks_slot")
+  sourceRef       String?         @map("source_ref") @db.VarChar(32)
+  note            String?         @db.VarChar(500)
+  importIssue     String?         @map("import_issue") @db.VarChar(500)
+  exemptFromRules Boolean         @default(false) @map("exempt_from_rules")
+  revision        Int             @default(1)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tutor           Tutor           @relation(fields: [tutorId], references: [id])
+  room            Room            @relation(fields: [roomId], references: [id])
+  seats           LessonStudent[]
+  changes         LessonChange[]
+
+  @@unique([id, slot, blocksSlot], map: "lessons_id_slot_key")
+  @@index([startsAt])
+  @@index([tutorId, startsAt])
+  @@map("lessons")
+}
+
+/// A student's seat in a lesson (seat 2 = second student of an exam pair).
+/// slot / blocks_slot are copies of the lesson's, kept in sync by a composite FK ON UPDATE CASCADE.
+model LessonStudent {
+  lessonId   String                  @map("lesson_id") @db.Uuid
+  seat       Int                     @db.SmallInt
+  studentId  String                  @map("student_id") @db.Uuid
+  slot       Unsupported("tsrange")?
+  blocksSlot Boolean?                @map("blocks_slot")
+  createdAt  DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lesson     Lesson                  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student    Student                 @relation(fields: [studentId], references: [id])
+
+  @@id([lessonId, seat])
+  @@unique([lessonId, studentId])
+  @@index([studentId])
+  @@map("lesson_students")
+}
+
+enum LessonChangeKind {
+  booked
+  moved
+  cancelled
+
+  @@map("lesson_change_kind")
+}
+
+/// Append-only history. Never updated or deleted by the application.
+model LessonChange {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lessonId    String           @map("lesson_id") @db.Uuid
+  kind        LessonChangeKind
+  before      Json?
+  after       Json
+  afterCutoff Boolean          @map("after_cutoff")
+  reason      String?          @db.VarChar(200)
+  changedAt   DateTime         @map("changed_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lesson      Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, createdAt])
+  @@map("lesson_changes")
 }
