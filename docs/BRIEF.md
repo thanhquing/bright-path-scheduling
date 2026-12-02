@@ -77,12 +77,12 @@ scheduling rules cannot be saved, and the reason is shown in plain words.
 
 | # | Assumption | Why | Impact if wrong |
 |---|---|---|---|
-| A1 | "Today" is pinned to **Thu 2026-03-05, 15:00 Asia/Ho_Chi_Minh** (env `APP_NOW`), so "tomorrow" = Fri 6 Mar (T1 overloaded) | brief says pin a date in the week; this one makes cut-off + overload demoable | only config changes |
+| A1 | "Now" is pinned to **Thu 2026-03-05 17:00 Asia/Ho_Chi_Minh** (env `APP_NOW`) — after today's 16:00 cut-off, so Fri 6 Mar (T1 overloaded) is final and any change to it is a post-cut-off change | brief says pin a date in the week; this one makes cut-off + overload demoable | only config changes |
 | A2 | Exam pair = **one lesson with up to two students**; two separate lessons in one room still clash | reconciles owner ("never allow") with Mai ("on purpose") | if they want a block: drop the 2nd student seat; if a free-for-all: weakens R2 |
 | A3 | Tutor load is a **hard block** (count of non-cancelled lessons per tutor per local day; an exam pair counts once) | owner "wants it enforced" | override-with-reason would add a field + audit |
 | A4 | Opening hours = lessons start ≥ 09:00 and end ≤ 21:30 | "mid-morning to mid-evening" is vague; the export runs 09:00–21:30 | constant change |
 | A5 | A no-show still occupies the slot (blocks clashes); a cancelled lesson does not | Rules · Late cancellation | constraint predicate change |
-| A6 | Seed loads **all 34 rows as they happened**; rows breaking rules are kept and flagged (`legacy_violation`), excluded from the new-booking constraints only where unavoidable | "they are what the centre actually ran" — history must not be rewritten | dropping rows would hide the evidence the owner needs |
+| A6 | Seed loads **all 34 rows as they happened**; rows breaking rules keep an `import_issue`; only rows that physically collide (L008, L034) or sit on a closed day (L032) are also `exempt_from_rules` | "they are what the centre actually ran" — history must not be rewritten | dropping rows would hide the evidence the owner needs |
 | A7 | Tutor ill → cancellation is not charged to the family (L017) | fairness; brief only covers family cancellations | billing field, not core to the chosen feature |
 | A8 | No auth: single internal user (Mai) on the centre's network | "smallest thing"; no budget | add auth before any outside access |
 | A9 | Students are identified by name in the export; we create a `students` table keyed by UUID, unique by name for the seed | export has no student id | duplicate names would merge |

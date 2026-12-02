@@ -1,5 +1,5 @@
 {
-  "project": "<project name>",
+  "project": "Bright Path — conflict-guarded booking",
   "rules": "Scope is fixed after shaping. Agents may only change `passes` and `notes`; any other change needs the lead's OK and a PROGRESS.md entry. A feature passes only after its steps were executed against the running app and its tests are green.",
   "features": [
     {
@@ -7,16 +7,74 @@
       "slice": 0,
       "priority": 1,
       "category": "functional",
-      "title": "Walking skeleton: <thinnest end-to-end core flow>",
-      "userStory": "As a <user>, I want <capability>, so that <value>.",
-      "requirements": ["R1"],
-      "acceptance": ["Given <context>, when <action>, then <observable result>."],
+      "title": "Walking skeleton: day schedule seeded from the export",
+      "userStory": "As Mai, I want to open a day and see every lesson by room, so that the tool shows the same week the spreadsheet ran.",
+      "requirements": ["R11", "R13", "R6"],
+      "acceptance": [
+        "Given the seeded export, when I open the schedule for Wed 4 Mar 2026, then I see 6 lessons across R1–R3 and the exam pair L009+L010 as one lesson with two students.",
+        "Given the seeded export, when I open Wed 4 Mar, then L008 (Le Minh Chau, 09:00, R2) is flagged with an import issue naming the clash with L007.",
+        "Given the seeded export, when I open Mon 9 Mar, then L032 is shown and flagged as booked on a closed day.",
+        "Given no date in the URL, when I open the app, then it shows the pinned today (Thu 5 Mar 2026) and the pinned clock is displayed."
+      ],
       "steps": [
         "Open http://localhost:8080",
-        "<user action>",
-        "Verify <what the user sees>"
+        "Verify the header shows the pinned now: Thu 5 Mar 2026 17:00",
+        "Go to Wed 4 Mar 2026",
+        "Verify R1 at 11:00 shows one lesson with Tran Bao Long and Nguyen Thi Ha",
+        "Verify L008 shows a warning about Le Minh Chau being booked twice"
       ],
-      "e2e": "e2e/tests/<feature>.spec.ts",
+      "e2e": "e2e/tests/schedule.spec.ts",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "F-01",
+      "slice": 1,
+      "priority": 2,
+      "category": "functional",
+      "title": "Book a lesson — refused with reasons when it breaks a rule",
+      "userStory": "As Mai, I want the system to refuse a booking that would clash or break a centre rule, so that a family never turns up to a double-booked lesson.",
+      "requirements": ["R1", "R2", "R3", "R4", "R5", "R6"],
+      "acceptance": [
+        "Given Tran Bao Long has a lesson Sat 7 Mar 09:00–10:30 (L028), when I book him with Pham Duc in R2 at 10:00 on Sat 7 Mar, then it is refused with 'Tran Bao Long already has a lesson 09:00–10:30'.",
+        "Given R3 is used Sat 7 Mar 09:00–10:30, when I book another tutor into R3 at 10:00, then it is refused with ROOM_BUSY.",
+        "Given Ngoc Anh already has 6 lessons on a day, when I book a 7th, then it is refused with TUTOR_DAY_FULL.",
+        "Given a Monday, or a start before 09:00, or an end after 21:30, when I book, then it is refused with CLOSED_DAY / OUTSIDE_HOURS.",
+        "Given two students, one tutor, one room and a free slot, when I book them together, then one lesson with two students is created (exam pair).",
+        "Given a free slot for student, tutor and room, when I book, then the lesson appears on the day view and a 'booked' change is recorded."
+      ],
+      "steps": [
+        "Open http://localhost:8080/?date=2026-03-07",
+        "Click 'Book a lesson'; choose Pham Duc, R2, Tran Bao Long, 2026-03-07, 10:00, 60 min; submit",
+        "Verify the refusal says Tran Bao Long already has a lesson 09:00–10:30",
+        "Change the start to 13:00; submit",
+        "Verify the lesson appears in R2 at 13:00–14:00"
+      ],
+      "e2e": "e2e/tests/book-lesson.spec.ts",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "F-02",
+      "slice": 2,
+      "priority": 3,
+      "category": "functional",
+      "title": "Move a lesson — same guard; a post-cut-off move is visible as a change",
+      "userStory": "As Mai, I want moving a lesson to be checked like a new booking and, after the cut-off, shown as a change, so that the tutor can tell which version is real.",
+      "requirements": ["R1", "R2", "R3", "R4", "R7"],
+      "acceptance": [
+        "Given a lesson on Fri 6 Mar (after its 16:00 Thu cut-off at the pinned clock), when I move it to a free slot with a reason, then the day view marks it 'changed after cut-off' with the previous time and room.",
+        "Given a lesson on Sat 7 Mar (before its cut-off), when I move it, then it is saved and recorded but not marked as a post-cut-off change.",
+        "Given the target slot clashes for a student, tutor or room, when I move, then it is refused with the reason and the lesson is unchanged.",
+        "Given a lesson in the past or cancelled, when I move it, then it is refused."
+      ],
+      "steps": [
+        "Open http://localhost:8080/?date=2026-03-06",
+        "On Vu Ha My 09:00 R1, click Move; set 14:30, room R3, reason 'family asked'; submit",
+        "Verify the lesson now shows 14:30 R3 with 'changed after cut-off — was 09:00 R1'",
+        "Move another lesson onto a busy room and verify the refusal"
+      ],
+      "e2e": "e2e/tests/move-lesson.spec.ts",
       "passes": false,
       "notes": ""
     }
