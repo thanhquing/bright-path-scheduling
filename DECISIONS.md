@@ -213,7 +213,7 @@ that must carry a reason and always leaves a `lesson_changes` row. For the same 
 closure are bugs. Its argument: Mai breaks the limit when desperate, and L032 shows a Monday lesson
 did happen. So it wanted both rules made soft, with an override reason logged. I kept them hard. The
 brief says the owner "wants it enforced", and the owner is paying. An override button would rebuild
-the exact habit he is trying to stop, on the first busy morning. History still loads (L032 and the
+the exact habit the owner is trying to stop, on the first busy morning. History still loads (L032 and the
 7th T1 lesson are kept and flagged). A logged override is listed as a question for the owner, not
 built by default. A smaller one I also dropped: storing the exam pair as two lessons sharing a room
 behind an `exam_pair` flag. That turns "a room holds one lesson at a time" into "unless a flag says
